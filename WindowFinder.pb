@@ -179,10 +179,41 @@ EndProcedure
 
 ; --- Layout ------------------------------------------------------------------
 
-Procedure ResizeUI()
+; Sizes come from each gadget's required size, so the layout holds up with
+; any system font, text scaling or DPI setting.
+Global gMinWidth.i, gTop.i
+
+Procedure LayoutUI()
+  Protected g, x, y, bw, btnH, hintH, chkW, chkH
   Protected w = WindowWidth(#WinMain), h = WindowHeight(#WinMain)
-  ResizeGadget(#Hint, #PB_Ignore, #PB_Ignore, w - 74, #PB_Ignore)
-  ResizeGadget(#Details, #PB_Ignore, #PB_Ignore, w - 20, h - 74)
+
+  hintH = GadgetHeight(#Hint, #PB_Gadget_RequiredSize)
+  For g = #BtnParent To #BtnCopy
+    If GadgetHeight(g, #PB_Gadget_RequiredSize) > btnH
+      btnH = GadgetHeight(g, #PB_Gadget_RequiredSize)
+    EndIf
+  Next
+  btnH + 6
+
+  ResizeGadget(#Hint, 64, 10, w - 74, hintH)
+
+  x = 64
+  y = 10 + hintH + 6
+  For g = #BtnParent To #BtnCopy
+    bw = GadgetWidth(g, #PB_Gadget_RequiredSize) + 20
+    ResizeGadget(g, x, y, bw, btnH)
+    x + bw + 4
+  Next
+
+  chkW = GadgetWidth(#ChkOnTop, #PB_Gadget_RequiredSize) + 4
+  chkH = GadgetHeight(#ChkOnTop, #PB_Gadget_RequiredSize)
+  ResizeGadget(#ChkOnTop, x + 8, y + (btnH - chkH) / 2, chkW, chkH)
+
+  gMinWidth = x + 8 + chkW + 10
+  gTop = y + btnH + 10
+  If gTop < 64 : gTop = 64 : EndIf     ; never above the bottom of the crosshair box
+
+  ResizeGadget(#Details, 10, gTop, w - 20, h - gTop - 10)
 EndProcedure
 
 ; =============================================================================
@@ -192,7 +223,6 @@ If OpenWindow(#WinMain, 0, 0, 660, 560, #AppName,
               #PB_Window_SizeGadget | #PB_Window_ScreenCentered) = 0
   End
 EndIf
-WindowBounds(#WinMain, 560, 300, #PB_Ignore, #PB_Ignore)
 LoadFont(#FontMono, "Consolas", 9)
 
 CanvasGadget(#Finder, 10, 10, 44, 44)
@@ -210,6 +240,13 @@ CheckBoxGadget(#ChkOnTop, 516, 34, 130, 20, "Always on top")
 
 EditorGadget(#Details, 10, 64, 640, 486, #PB_Editor_ReadOnly)
 SetGadgetFont(#Details, FontID(#FontMono))
+
+LayoutUI()
+If WindowWidth(#WinMain) < gMinWidth
+  ResizeWindow(#WinMain, #PB_Ignore, #PB_Ignore, gMinWidth, #PB_Ignore)
+  LayoutUI()
+EndIf
+WindowBounds(#WinMain, gMinWidth, gTop + 150, #PB_Ignore, #PB_Ignore)
 
 DrawFinder(#False)
 ShowCurrent()
@@ -245,7 +282,7 @@ Repeat
       EndSelect
 
     Case #PB_Event_SizeWindow
-      ResizeUI()
+      LayoutUI()
 
     Case #PB_Event_CloseWindow
       Break
