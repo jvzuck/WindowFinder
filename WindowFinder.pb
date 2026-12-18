@@ -216,6 +216,42 @@ Procedure LayoutUI()
   ResizeGadget(#Details, 10, gTop, w - 20, h - gTop - 10)
 EndProcedure
 
+; --- Icon ------------------------------------------------------------------------
+; The .ico is compiled into the program and set on the window directly, so the
+; title bar and taskbar icon don't depend on IDE settings.
+
+DataSection
+  IconData:
+  IncludeBinary "WindowFinder.ico"
+EndDataSection
+
+; Returns an HICON from the .ico entry that best fits Wanted pixels.
+Procedure.i IconFromIco(*Ico, Wanted.l)
+  Protected count, i, w, best = -1, bestW = 0, *entry
+  If PeekW(*Ico + 2) <> 1 : ProcedureReturn 0 : EndIf     ; not an icon file
+  count = PeekU(*Ico + 4)
+  For i = 0 To count - 1
+    *entry = *Ico + 6 + i * 16
+    w = PeekA(*entry)
+    If w = 0 : w = 256 : EndIf
+    ; smallest entry that is at least Wanted, otherwise the largest
+    If best = -1 Or (w >= Wanted And (bestW < Wanted Or w < bestW)) Or (bestW < Wanted And w > bestW)
+      best = i
+      bestW = w
+    EndIf
+  Next
+  If best < 0 : ProcedureReturn 0 : EndIf
+  *entry = *Ico + 6 + best * 16
+  ProcedureReturn CreateIconFromResourceEx_(*Ico + PeekL(*entry + 12), PeekL(*entry + 8), #True, $00030000, Wanted, Wanted, 0)
+EndProcedure
+
+Procedure SetWindowIcons(Window)
+  Protected hBig   = IconFromIco(?IconData, GetSystemMetrics_(#SM_CXICON))
+  Protected hSmall = IconFromIco(?IconData, GetSystemMetrics_(#SM_CXSMICON))
+  If hBig   : SendMessage_(WindowID(Window), #WM_SETICON, 1, hBig)   : EndIf   ; ICON_BIG
+  If hSmall : SendMessage_(WindowID(Window), #WM_SETICON, 0, hSmall) : EndIf   ; ICON_SMALL
+EndProcedure
+
 ; =============================================================================
 
 If OpenWindow(#WinMain, 0, 0, 660, 560, #AppName,
@@ -223,6 +259,7 @@ If OpenWindow(#WinMain, 0, 0, 660, 560, #AppName,
               #PB_Window_SizeGadget | #PB_Window_ScreenCentered) = 0
   End
 EndIf
+SetWindowIcons(#WinMain)
 LoadFont(#FontMono, "Consolas", 9)
 
 CanvasGadget(#Finder, 10, 10, 44, 44)
