@@ -23,8 +23,7 @@ The highlight is a click-through overlay window, so nothing is drawn on the targ
 ## Building
 
 1. Open `WindowFinder.pb` in the PureBasic IDE (6.x, x64 or x86).
-2. In Compiler Options, enable **DPI aware executable** so the UI looks sharp on high-DPI screens.
-3. Compile.
+2. Compile. The compiler options (DPI aware, the `WindowFinder.ico` icon) are stored at the end of the source file, so the IDE picks them up automatically.
 
 ## Using the module
 

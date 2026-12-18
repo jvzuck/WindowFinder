@@ -292,3 +292,9 @@ ForEver
 
 WindowInfo::HighlightHide()
 End
+
+; IDE Options = PureBasic 6.x (Windows - x64)
+; EnableXP
+; DPIAware
+; UseIcon = WindowFinder.ico
+; Executable = WindowFinder.exe
